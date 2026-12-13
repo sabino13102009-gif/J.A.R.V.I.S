@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050b14">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' http://127.0.0.1:* http://localhost:* ws://127.0.0.1:* ws://localhost:*; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>J.A.R.V.I.S.</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand"><span class="dot" id="dot"></span><div><b>J.A.R.V.I.S.</b><small>PWA · <span id="pwaVer">1.1.0</span></small></div></div>
+    <div class="chips">
+      <span id="connChip" class="chip">CONECTANDO AO CORE…</span>
+      <span id="activityChip" class="chip">—</span>
+      <span id="adminChip" class="chip admin" hidden>ADMIN</span>
+      <span id="modeChip" class="chip">MODO PROJETOS</span>
+      <span id="ollamaChip" class="chip">OLLAMA —</span>
+      <span id="internetChip" class="chip">INTERNET —</span>
+      <span id="memoryChip" class="chip">MEMÓRIA —</span>
+    </div>
+  </header>
+
+  <nav id="tabs" aria-label="Seções">
+    <button data-view="chat" class="active">Conversa</button>
+    <button data-view="history">Histórico</button>
+    <button data-view="memory">Memória</button>
+    <button data-view="projects">Projetos</button>
+    <button data-view="tools">Ferramentas</button>
+    <button data-view="settings">Configurações</button>
+  </nav>
+
+  <main>
+    <section id="view-chat" class="view active">
+      <div class="panel chat-panel">
+        <div class="panel-title">CONVERSA
+          <span class="right"><button id="newChat" class="link" type="button">Nova conversa</button> · <button id="clearButton" class="link" type="button">Limpar</button></span></div>
+        <div id="messages" class="messages" aria-live="polite"></div>
+        <div id="approvalArea"></div>
+        <form id="chatForm">
+          <textarea id="message" rows="2" placeholder="Peça para analisar um projeto, corrigir um bug, rodar testes… (Enter envia · Shift+Enter quebra linha)" required></textarea>
+          <div class="btns"><button id="sendButton" type="submit">Enviar</button><button id="stopButton" type="button" class="secondary" hidden>Parar</button></div>
+        </form>
+        <div class="voice-row">
+          <button class="secondary" id="recordButton" type="button">● Ditar</button>
+          <button class="secondary" id="wakeButton" type="button" aria-pressed="false">Escuta "Jarvis": desligada</button>
+          <button class="secondary" id="voiceModeButton" type="button" aria-pressed="false">Conversa por voz: desligada</button>
+          <button class="secondary" id="stopSpeech2" type="button">Interromper fala</button>
+          <button class="secondary" id="speakButton" type="button">Ouvir última resposta</button>
+          <span id="voiceStatus">Voz local (processada no seu PC)</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-history" class="view"><div class="panel">
+      <div class="panel-title">HISTÓRICO DE CONVERSAS <span class="right"><button id="newChat2" class="link" type="button">Nova conversa</button></span></div>
+      <div id="historyList" class="list"></div></div></section>
+
+    <section id="view-memory" class="view"><div class="panel">
+      <div class="panel-title">MEMÓRIA (SQLite local · RAG)</div>
+      <p class="note" id="memoryState">—</p>
+      <input id="memSearch" type="text" placeholder="Buscar na memória…">
+      <div id="memoryList" class="list"></div>
+      <div class="panel-title sub">ADICIONAR / EDITAR CONHECIMENTO</div>
+      <div class="form">
+        <input id="memTitle" type="text" placeholder="Título" maxlength="240">
+        <textarea id="memContent" rows="5" placeholder="Conteúdo (mín. 40 caracteres). Senhas e dados sensíveis são recusados."></textarea>
+        <select id="memCategory"></select>
+        <input id="memUrl" type="text" placeholder="URL da fonte (opcional)">
+        <label>Confiança <input id="memConf" type="number" min="0" max="1" step="0.05" value="0.5"></label>
+        <div class="actions"><button id="memSave" type="button">Salvar na memória</button><button id="memCancel" type="button" class="secondary">Limpar</button>
+          <button id="memExport" type="button" class="secondary">Exportar</button>
+          <label class="filebtn secondary">Importar<input id="memImport" type="file" accept="application/json" hidden></label></div>
+      </div></div></section>
+
+    <section id="view-projects" class="view"><div class="panel">
+      <div class="panel-title">PROJETOS <span class="right"><button id="refreshProjects" class="link" type="button">Atualizar</button></span></div>
+      <p class="note" id="rootsInfo">—</p><div id="projectList" class="list"></div></div></section>
+
+    <section id="view-tools" class="view"><div class="panel">
+      <div class="panel-title">SISTEMA</div>
+      <div class="metrics"><div class="metric"><span>CPU</span><b id="cpu">—</b></div><div class="metric"><span>RAM</span><b id="ram">—</b></div>
+        <div class="metric"><span>Disco</span><b id="disk">—</b></div><div class="metric"><span>Modelo</span><b id="modelState">—</b></div></div>
+      <div class="panel-title sub">ACESSO AO PC</div>
+      <p id="accessText" class="note">—</p>
+      <div class="access-row"><select id="accessMinutes"><option value="15">15 min</option><option value="30" selected>30 min</option><option value="60">1 hora</option><option value="120">2 horas</option></select>
+        <button id="accessButton" type="button">Ativar Acesso Total</button></div>
+      <p class="note">O Acesso Total expira sozinho e cada ação sensível ainda pede a sua aprovação. Nem o PWA nem a IA podem se conceder permissões.</p>
+      <div class="panel-title sub">FERRAMENTAS DO AGENTE</div><div id="toolList" class="list"></div>
+      <div class="panel-title sub">PASTAS AUTORIZADAS</div><pre id="toolRoots">—</pre>
+      <div class="panel-title sub">REGISTRO DE AÇÕES</div><pre id="auditLog">—</pre>
+    </div></section>
+
+    <section id="view-settings" class="view"><div class="panel">
+      <div class="panel-title">CONFIGURAÇÕES DO ASSISTENTE (gravadas no CORE)</div>
+      <div class="settings">
+        <label><input type="checkbox" id="prefStartup"> Iniciar o CORE com o Windows</label>
+        <label><input type="checkbox" id="prefOpenPwa"> Abrir esta interface ao entrar no Windows</label>
+        <label><input type="checkbox" id="prefGreeting"> Reproduzir saudação por voz ao iniciar</label>
+        <label><input type="checkbox" id="prefVoice"> Ativar comandos de voz (microfone)</label>
+        <label><input type="checkbox" id="prefOllama"> Iniciar o Ollama se necessário (experimental)</label>
+        <label><input type="checkbox" id="prefBackground"> Ícone na bandeja do sistema</label>
+        <label><input type="checkbox" id="prefWeb"> Pesquisa automática na internet</label>
+        <label><input type="checkbox" id="prefOffline"> Modo offline (bloqueia pesquisa web)</label>
+        <label>Modo de operação <select id="prefMode"><option value="offline">Offline</option><option value="inteligente">Inteligente</option><option value="pesquisa">Pesquisa</option></select></label>
+        <label>Voz <select id="prefVoiceId"><option value="">Automática (pt-BR masculina)</option></select></label>
+        <label>Ou nome parcial da voz <input id="prefVoiceHint" type="text" placeholder="ex.: Daniel"></label>
+        <label>Volume <input id="prefVolume" type="range" min="0" max="100" value="80"></label>
+        <label>Velocidade <input id="prefRate" type="range" min="100" max="300" value="175"></label>
+        <div class="actions"><button class="secondary" id="testVoice" type="button">Testar voz</button><button class="secondary" id="stopSpeech" type="button">Interromper fala</button><button id="savePreferences" type="button">Salvar configurações</button></div>
+      </div>
+      <div class="panel-title sub">CONEXÃO COM O CORE</div>
+      <p class="note">Versão do PWA: <b id="pwaVersion">—</b> · CORE: <b id="coreVersion">—</b></p>
+      <div class="settings">
+        <label>Endereço do CORE <input id="connUrl" type="text" placeholder="http://127.0.0.1:8765"></label>
+        <label>Nome deste dispositivo <input id="connName" type="text" maxlength="60"></label>
+        <div class="actions"><button class="secondary" id="saveConn" type="button">Salvar e reconectar</button><button class="secondary" id="repair" type="button">Esquecer pareamento</button><button class="secondary" id="exitCore" type="button">Encerrar o CORE</button></div>
+      </div>
+      <div class="panel-title sub">DISPOSITIVOS AUTORIZADOS</div><div id="deviceList" class="list"></div>
+    </div></section>
+  </main>
+  <footer>J.A.R.V.I.S. · IA, memória e comandos rodam no seu computador · esta interface nunca executa nada no Windows</footer>
+</div>
+
+<div id="gate" class="gate" hidden><div class="gate-card" id="gateCard"></div></div>
+<div id="toast" class="toast" role="status"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
